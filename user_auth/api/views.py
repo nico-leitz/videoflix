@@ -15,6 +15,7 @@ from .utils import (
     build_login_payload,
     clear_auth_cookies,
     get_user_from_uidb64,
+    refresh_access_token,
     send_activation_email,
     set_auth_cookies,
 )
@@ -111,3 +112,23 @@ class LogoutView(APIView):
             status=status.HTTP_200_OK,
         )
         return clear_auth_cookies(response)
+
+
+class CookieTokenRefreshView(APIView):
+    """Issues a new access token cookie from a valid refresh cookie."""
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        raw_token = request.COOKIES.get('refresh_token')
+        if not raw_token:
+            msg = {'detail': 'Refresh token missing.'}
+            return Response(msg, status=status.HTTP_400_BAD_REQUEST)
+        access = refresh_access_token(raw_token)
+        if not access:
+            msg = {'detail': 'Invalid refresh token.'}
+            return Response(msg, status=status.HTTP_401_UNAUTHORIZED)
+        body = {'detail': 'Token refreshed', 'access': access}
+        response = Response(body, status=status.HTTP_200_OK)
+        return set_auth_cookies(response, access)
