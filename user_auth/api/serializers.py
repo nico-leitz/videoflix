@@ -41,3 +41,9 @@ class LoginSerializer(serializers.Serializer):
             raise serializers.ValidationError(GENERIC_AUTH_ERROR)
         attrs['user'] = user
         return attrs
+
+
+class PasswordResetSerializer(serializers.Serializer):
+    """Validates the email address submitted for a password reset."""
+
+    email = serializers.EmailField()
