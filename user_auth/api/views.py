@@ -1,3 +1,4 @@
+from django.contrib.auth import get_user_model
 from django.contrib.auth.tokens import default_token_generator
 from rest_framework import status
 from rest_framework.permissions import AllowAny
@@ -8,6 +9,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from .serializers import (
     GENERIC_AUTH_ERROR,
     LoginSerializer,
+    PasswordResetSerializer,
     RegisterSerializer,
 )
 from .utils import (
@@ -17,9 +19,11 @@ from .utils import (
     get_user_from_uidb64,
     refresh_access_token,
     send_activation_email,
+    send_password_reset_email,
     set_auth_cookies,
 )
 
+User = get_user_model()
 LOGOUT_MESSAGE = (
     'Logout successful! All tokens will be deleted. '
     'Refresh token is now invalid.'
@@ -132,3 +136,24 @@ class CookieTokenRefreshView(APIView):
         body = {'detail': 'Token refreshed', 'access': access}
         response = Response(body, status=status.HTTP_200_OK)
         return set_auth_cookies(response, access)
+
+
+class PasswordResetView(APIView):
+    """Sends a password reset email if an account with the email exists."""
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        serializer = PasswordResetSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(
+                serializer.errors, status=status.HTTP_400_BAD_REQUEST
+            )
+        user = User.objects.filter(
+            email__iexact=serializer.validated_data['email']
+        ).first()
+        if user:
+            send_password_reset_email(user)
+        msg = {'detail': 'An email has been sent to reset your password.'}
+        return Response(msg, status=status.HTTP_200_OK)
