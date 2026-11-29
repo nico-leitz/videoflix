@@ -9,6 +9,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from .serializers import (
     GENERIC_AUTH_ERROR,
     LoginSerializer,
+    PasswordConfirmSerializer,
     PasswordResetSerializer,
     RegisterSerializer,
 )
@@ -156,4 +157,25 @@ class PasswordResetView(APIView):
         if user:
             send_password_reset_email(user)
         msg = {'detail': 'An email has been sent to reset your password.'}
+        return Response(msg, status=status.HTTP_200_OK)
+
+
+class PasswordConfirmView(APIView):
+    """Resets the user's password after validating uidb64 and token."""
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    def post(self, request, uidb64, token):
+        user = get_user_from_uidb64(uidb64)
+        if not user or not default_token_generator.check_token(user, token):
+            msg = {'detail': 'Invalid or expired link.'}
+            return Response(msg, status=status.HTTP_400_BAD_REQUEST)
+        serializer = PasswordConfirmSerializer(data=request.data)
+        if not serializer.is_valid():
+            err = serializer.errors
+            return Response(err, status=status.HTTP_400_BAD_REQUEST)
+        user.set_password(serializer.validated_data['new_password'])
+        user.save(update_fields=['password'])
+        msg = {'detail': 'Your Password has been successfully reset.'}
         return Response(msg, status=status.HTTP_200_OK)
