@@ -1,7 +1,7 @@
 from django.contrib.auth import get_user_model
 from django.contrib.auth.tokens import default_token_generator
 from django.core import mail
-from django.test import override_settings
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
@@ -9,6 +9,25 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 User = get_user_model()
+
+
+class CustomUserModelTests(TestCase):
+    """Tests for CustomUserManager and CustomUser string representation."""
+
+    def test_create_user_without_email_raises_value_error(self):
+        with self.assertRaises(ValueError):
+            User.objects.create_user(email='', password='Password123!')
+
+    def test_create_superuser_sets_flags_and_str_returns_email(self):
+        admin = User.objects.create_superuser(
+            email='Admin@Example.com',
+            password='Password123!',
+        )
+        self.assertTrue(admin.is_staff)
+        self.assertTrue(admin.is_superuser)
+        self.assertTrue(admin.is_active)
+        self.assertEqual(admin.email, 'Admin@example.com')
+        self.assertEqual(str(admin), 'Admin@example.com')
 
 
 @override_settings(
@@ -49,6 +68,15 @@ class UserAuthAPITests(APITestCase):
         user = User.objects.get(email=self.email)
         self.assertFalse(user.is_active)
         self.assertEqual(len(mail.outbox), 1)
+
+    def test_register_mismatched_passwords_returns_bad_request(self):
+        payload = {
+            'email': self.email,
+            'password': self.password,
+            'confirmed_password': 'DifferentPassword123!',
+        }
+        res = self.client.post(reverse('register'), payload, format='json')
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_register_duplicate_returns_generic_error(self):
         payload = {
@@ -103,6 +131,10 @@ class UserAuthAPITests(APITestCase):
         res = self.client.post(reverse('token-refresh'))
         self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
 
+    def test_logout_fails_without_refresh_cookie(self):
+        res = self.client.post(reverse('logout'))
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+
     def test_logout_blacklists_refresh_token_and_clears_cookies(self):
         login_res = self._login_active_user()
         old_refresh = login_res.cookies['refresh_token'].value
@@ -124,6 +156,12 @@ class UserAuthAPITests(APITestCase):
         self.assertEqual(unknown.status_code, status.HTTP_200_OK)
         self.assertEqual(len(mail.outbox), 1)
 
+    def test_password_reset_rejects_invalid_email_format(self):
+        res = self.client.post(
+            reverse('password-reset'), {'email': 'not-an-email'}, format='json'
+        )
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+
     def test_password_confirm_updates_password(self):
         uid, token = self._uid_and_token(self.active_user)
         url = reverse('password-confirm', args=[uid, token])
@@ -135,6 +173,16 @@ class UserAuthAPITests(APITestCase):
         self.assertEqual(res.status_code, status.HTTP_200_OK)
         self.active_user.refresh_from_db()
         self.assertTrue(self.active_user.check_password('NewPassword123!'))
+
+    def test_password_confirm_rejects_mismatched_passwords(self):
+        uid, token = self._uid_and_token(self.active_user)
+        url = reverse('password-confirm', args=[uid, token])
+        payload = {
+            'new_password': 'NewPassword123!',
+            'confirm_password': 'OtherPassword123!',
+        }
+        res = self.client.post(url, payload, format='json')
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_password_confirm_rejects_invalid_token(self):
         uid, _ = self._uid_and_token(self.active_user)
