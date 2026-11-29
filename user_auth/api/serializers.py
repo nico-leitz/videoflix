@@ -47,3 +47,15 @@ class PasswordResetSerializer(serializers.Serializer):
     """Validates the email address submitted for a password reset."""
 
     email = serializers.EmailField()
+
+
+class PasswordConfirmSerializer(serializers.Serializer):
+    """Validates new password and confirmation during password reset."""
+
+    new_password = serializers.CharField(write_only=True, min_length=8)
+    confirm_password = serializers.CharField(write_only=True)
+
+    def validate(self, attrs):
+        if attrs['new_password'] != attrs['confirm_password']:
+            raise serializers.ValidationError(GENERIC_AUTH_ERROR)
+        return attrs
