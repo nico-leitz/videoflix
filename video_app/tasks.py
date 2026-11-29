@@ -2,8 +2,10 @@ import os
 import shutil
 import subprocess
 from django.conf import settings
+from django.core.cache import cache
 from .models import Video
 
+VIDEO_LIST_CACHE_KEY = 'video_list'
 HLS_RESOLUTIONS = {
     '480p': 'scale=-2:480',
     '720p': 'scale=-2:720',
@@ -49,10 +51,11 @@ def generate_thumbnail(video_id, source_path):
     video = Video.objects.filter(pk=video_id).first()
     if not video or video.thumbnail:
         return
-    filename = f'video_{video_id}.jpg'
-    full_path = os.path.join(settings.MEDIA_ROOT, 'thumbnails', filename)
+    rel_path = f'thumbnails/video_{video_id}.jpg'
+    full_path = os.path.join(settings.MEDIA_ROOT, rel_path)
     create_thumbnail_file(source_path, full_path)
-    Video.objects.filter(pk=video_id).update(thumbnail=f'thumbnails/{filename}')
+    Video.objects.filter(pk=video_id).update(thumbnail=rel_path)
+    cache.delete(VIDEO_LIST_CACHE_KEY)
 
 
 def process_video_hls(video_id, source_path):
