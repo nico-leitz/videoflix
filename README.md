@@ -16,7 +16,7 @@ Django REST Framework backend for the **Videoflix** video streaming platform. It
 
 - Python 3.12, Django, Django REST Framework, `djangorestframework-simplejwt`
 
-- PostgreSQL 16
+- PostgreSQL 19
 
 - Redis 7 & Django-RQ
 
@@ -86,7 +86,7 @@ python manage.py rqworker default
 | `POST` | `/api/register/` | Public | Register a new inactive user and send activation email |
 | `GET` | `/api/activate/<uidb64>/<token>/` | Public | Activate user account via email link |
 | `POST` | `/api/login/` | Public | Authenticate user and set HttpOnly JWT cookies |
-| `POST` | `/api/logout/` | Public | Blacklist refresh token and clear auth cookies |
+| `POST` | `/api/logout/` | Cookie | Blacklist refresh token and clear auth cookies |
 | `POST` | `/api/token/refresh/` | Cookie | Renew the HttpOnly `access_token` cookie |
 | `POST` | `/api/password_reset/` | Public | Send password reset email |
 | `POST` | `/api/password_confirm/<uidb64>/<token>/` | Public | Set a new password using the reset link |
