@@ -29,7 +29,7 @@ Django REST Framework backend for the **Videoflix** video streaming platform. It
 1. **Clone the repository**
 
    ```bash
-   git clone <your-repository-url>
+   git clone https://github.com/nico-leitz/videoflix.git
    cd videoflix
    ```
 
@@ -39,7 +39,7 @@ Django REST Framework backend for the **Videoflix** video streaming platform. It
    cp .env.example .env
    ```
 
-   Fill in your `SECRET_KEY`, SMTP credentials, and superuser credentials in `.env`. Keep `DB_HOST=db` and `REDIS_HOST=redis` for Docker.
+   `.env.example` provides working defaults for Docker (`DB_HOST=db`, `REDIS_HOST=redis`, `SECRET_KEY`, and superuser credentials). Adjust values in `.env` if needed.
 
 3. **Build and start all containers**
 
@@ -47,15 +47,24 @@ Django REST Framework backend for the **Videoflix** video streaming platform. It
    docker compose up -d --build
    ```
 
-   The entrypoint script waits for PostgreSQL, runs `collectstatic` and `migrate`, and creates the default superuser if `DJANGO_SUPERUSER_EMAIL` and `DJANGO_SUPERUSER_PASSWORD` are set.
+   The entrypoint script waits for PostgreSQL, runs `collectstatic` and `migrate`, and creates the default superuser automatically.
 
-4. **Access the services**
+4. **Verify running containers and logs**
 
-- API base URL: `http://localhost:8000/api/`
+   ```bash
+   docker compose ps
+   docker compose logs web
+   ```
 
-- Django Admin: `http://localhost:8000/admin/`
+5. **Access the services**
 
-- Django-RQ Dashboard: `http://localhost:8000/django-rq/`
+   - API base URL: `http://localhost:8000/api/`
+   - Django Admin: `http://localhost:8000/admin/`
+   - Django-RQ Dashboard: `http://localhost:8000/django-rq/`
+
+   Default superuser credentials (from `.env.example`):
+   - **Email:** `admin@example.com`
+   - **Password:** `adminpassword`
 
 ## Local Development (without Docker)
 
